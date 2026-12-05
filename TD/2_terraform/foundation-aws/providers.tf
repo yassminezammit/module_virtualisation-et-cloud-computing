@@ -7,7 +7,7 @@ terraform {
 }
 
 provider "aws" {
- region     = "var.region"
+ region     = var.region
  access_key = "patate"
  secret_key = "patate"
 
