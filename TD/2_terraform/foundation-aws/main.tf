@@ -75,3 +75,37 @@ resource "aws_instance" "vm" {
  vpc_security_group_ids = [aws_security_group.web.id]
  tags                   = { Name = "td-vm-${count.index}" }
 }
+# Pare-feu des VM (équivalent du firewall GCP)
+resource "aws_security_group" "web" {
+ name   = "td-web-sg"
+ vpc_id = aws_vpc.vpc.id
+
+ ingress {
+   from_port   = 22
+   to_port     = 22
+   protocol    = "tcp"
+   cidr_blocks = ["0.0.0.0/0"]
+ }
+ ingress {
+   from_port   = 80
+   to_port     = 80
+   protocol    = "tcp"
+   cidr_blocks = ["0.0.0.0/0"]
+ }
+ egress {
+   from_port   = 0
+   to_port     = 0
+   protocol    = "-1"
+   cidr_blocks = ["0.0.0.0/0"]
+ }
+}
+
+# VM (count = 2 pour la haute disponibilité, une par zone)
+resource "aws_instance" "vm" {
+ count                  = 2
+ ami                    = "ami-01d21b7be69801c2f"
+ instance_type          = "t3.micro"
+ subnet_id              = element([aws_subnet.subnet_a.id, aws_subnet.subnet_b.id], count.index)
+ vpc_security_group_ids = [aws_security_group.web.id]
+ tags                   = { Name = "td-vm-${count.index}" }
+}
