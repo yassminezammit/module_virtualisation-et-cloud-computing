@@ -11,9 +11,10 @@ resource "google_compute_subnetwork" "subnet" {
 }
 # VM 
 resource "google_compute_instance" "vm" {
- name         = "td-vm"
+ count        = 2
+ name         = "td-vm-${count.index}"
  machine_type = var.machine_type
- zone         = var.zone
+ zone         = element(["europe-west1-b", "europe-west1-c"], count.index)
  boot_disk {
    initialize_params {
      image = "debian-cloud/debian-12"
@@ -50,4 +51,18 @@ resource "google_sql_database_instance" "db" {
    }
  }
  depends_on = [google_service_networking_connection.peering]
+
+
+# DNS
+resource "google_dns_managed_zone" "zone" {
+ name     = "td-zone"
+ dns_name = "kiowy.com."
+}
+resource "google_dns_record_set" "app" {
+ name         = "app.kiowy.com."
+ managed_zone = google_dns_managed_zone.zone.name
+ type         = "A"
+ ttl          = 300
+ rrdatas      = google_compute_instance.vm[*].network_interface[0].access_config[0].nat_ip
+}
 }
