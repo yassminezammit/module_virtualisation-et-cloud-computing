@@ -71,7 +71,7 @@ resource "aws_security_group" "web" {
 resource "aws_instance" "vm" {
  count                  = 2
  ami                    = "ami-01d21b7be69801c2f"
- instance_type          = "t3.micro"
+ instance_type          = "var.instance_type"
  subnet_id              = element([aws_subnet.subnet_a.id, aws_subnet.subnet_b.id], count.index)
  vpc_security_group_ids = [aws_security_group.web.id]
  tags                   = { Name = "td-vm-${count.index}" }
