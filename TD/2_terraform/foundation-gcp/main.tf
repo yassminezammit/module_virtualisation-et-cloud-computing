@@ -51,7 +51,7 @@ resource "google_sql_database_instance" "db" {
    }
  }
  depends_on = [google_service_networking_connection.peering]
-
+}
 
 # DNS
 resource "google_dns_managed_zone" "zone" {
@@ -64,5 +64,5 @@ resource "google_dns_record_set" "app" {
  type         = "A"
  ttl          = 300
  rrdatas      = google_compute_instance.vm[*].network_interface[0].access_config[0].nat_ip
-}
+
 }
