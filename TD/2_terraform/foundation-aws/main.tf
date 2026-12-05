@@ -41,7 +41,8 @@ resource "aws_route_table_association" "b" {
  subnet_id      = aws_subnet.subnet_b.id
  route_table_id = aws_route_table.rt.id
 }
-# Pare-feu des VM (équivalent du firewall GCP)
+
+# Pare-feu des VM
 resource "aws_security_group" "web" {
  name   = "td-web-sg"
  vpc_id = aws_vpc.vpc.id
@@ -75,37 +76,34 @@ resource "aws_instance" "vm" {
  vpc_security_group_ids = [aws_security_group.web.id]
  tags                   = { Name = "td-vm-${count.index}" }
 }
-# Pare-feu des VM (équivalent du firewall GCP)
-resource "aws_security_group" "web" {
- name   = "td-web-sg"
+
+# Base de données dans le VPC
+resource "aws_db_subnet_group" "db" {
+ name       = "td-db-subnets"
+ subnet_ids = [aws_subnet.subnet_a.id, aws_subnet.subnet_b.id]
+}
+
+resource "aws_security_group" "db" {
+ name   = "td-db-sg"
  vpc_id = aws_vpc.vpc.id
 
  ingress {
-   from_port   = 22
-   to_port     = 22
-   protocol    = "tcp"
-   cidr_blocks = ["0.0.0.0/0"]
- }
- ingress {
-   from_port   = 80
-   to_port     = 80
-   protocol    = "tcp"
-   cidr_blocks = ["0.0.0.0/0"]
- }
- egress {
-   from_port   = 0
-   to_port     = 0
-   protocol    = "-1"
-   cidr_blocks = ["0.0.0.0/0"]
+   from_port       = 5432
+   to_port         = 5432
+   protocol        = "tcp"
+   security_groups = [aws_security_group.web.id]
  }
 }
 
-# VM (count = 2 pour la haute disponibilité, une par zone)
-resource "aws_instance" "vm" {
- count                  = 2
- ami                    = "ami-01d21b7be69801c2f"
- instance_type          = "t3.micro"
- subnet_id              = element([aws_subnet.subnet_a.id, aws_subnet.subnet_b.id], count.index)
- vpc_security_group_ids = [aws_security_group.web.id]
- tags                   = { Name = "td-vm-${count.index}" }
+resource "aws_db_instance" "db" {
+ identifier             = "td-db"
+ engine                 = "postgres"
+ instance_class         = "db.t3.micro"
+ allocated_storage      = 20
+ username               = "appuser"
+ password               = "ChangeMe-TD-2026"
+ db_subnet_group_name   = aws_db_subnet_group.db.name
+ vpc_security_group_ids = [aws_security_group.db.id]
+ publicly_accessible    = false
+ skip_final_snapshot    = true
 }
