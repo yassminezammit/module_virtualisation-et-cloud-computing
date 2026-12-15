@@ -1,0 +1,93 @@
+openapi: 3.0.3
+info:
+  title: EMIoT - API
+  description: API REST de réception et de consultation des mesures IoT.
+  version: 1.0.0
+servers:
+  - url: https://emiot-yassmine-zammit.polytech-dijon.dev
+paths:
+  /api/events:
+    post:
+      summary: Envoyer une mesure pour triage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Event'
+      responses:
+        '202':
+          description: Mesure acceptée et publiée dans RabbitMQ
+        '400':
+          description: Mesure invalide
+  /api/measurements:
+    get:
+      summary: Lister les dernières mesures
+      parameters:
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Liste des mesures, de la plus récente à la plus ancienne
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Measurement'
+  /api/alerts:
+    get:
+      summary: Lister les dernières mesures anormales
+      parameters:
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Liste des mesures anormales
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Measurement'
+  /api/health:
+    get:
+      summary: Vérifier que l'API répond
+      responses:
+        '200':
+          description: API disponible
+components:
+  parameters:
+    Type:
+      name: type
+      in: query
+      schema:
+        type: string
+        enum: [temperature, humidity, air_quality]
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 50
+        maximum: 500
+  schemas:
+    Event:
+      type: object
+      required: [sensor_id, type, value, unit, timestamp]
+      properties:
+        sensor_id: {type: string, example: sensor-001}
+        type: {type: string, enum: [temperature, humidity, air_quality]}
+        value: {type: number, example: 24.5}
+        unit: {type: string, example: celsius}
+        timestamp: {type: string, format: date-time, example: '2026-12-13T15:30:00Z'}
+    Measurement:
+      allOf:
+        - $ref: '#/components/schemas/Event'
+        - type: object
+          properties:
+            event_id: {type: string}
+            anomaly: {type: boolean}
+            threshold_min: {type: number}
+            threshold_max: {type: number}
+            processed_at: {type: string, format: date-time}
